@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Claude × Adobe 連携ガイド｜俺がやるならこの順番</title>
+<meta name="description" content="ClaudeのAdobeコネクタで、Photoshop / Premiere / Express を言葉で動かす。セットアップから実例まで、最短ルートだけ書いた。">
+<style>
+  :root{
+    --bg:#0b0c0f;
+    --surface:#14161c;
+    --surface-2:#1c1f28;
+    --line:#262a36;
+    --text:#eef0f5;
+    --muted:#9aa3b8;
+    --accent:#ff6a3d;
+    --accent-2:#5cf2c4;
+    --adobe:#fa0f00;
+    --claude:#d97757;
+    --code:#101218;
+    --max:980px;
+    --radius:16px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    background:
+      radial-gradient(1200px 600px at 80% -10%, rgba(255,106,61,.12), transparent 60%),
+      radial-gradient(900px 500px at -10% 20%, rgba(92,242,196,.08), transparent 60%),
+      var(--bg);
+    color:var(--text);
+    font-family: "Hiragino Sans","Yu Gothic UI",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+    line-height:1.75;
+    letter-spacing:.01em;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:var(--max);margin:0 auto;padding:48px 24px 96px}
+  header.hero{
+    padding:64px 32px 56px;
+    background:linear-gradient(180deg, var(--surface) 0%, transparent 100%);
+    border:1px solid var(--line);
+    border-radius:24px;
+    margin-bottom:40px;
+    position:relative;
+    overflow:hidden;
+  }
+  header.hero::before{
+    content:"";
+    position:absolute;
+    inset:auto -20% -60% auto;
+    width:60%;
+    height:120%;
+    background:radial-gradient(closest-side, rgba(255,106,61,.18), transparent 70%);
+    pointer-events:none;
+  }
+  .badge{
+    display:inline-flex;gap:8px;align-items:center;
+    padding:6px 12px;border-radius:999px;
+    background:rgba(217,119,87,.12);
+    color:var(--claude);
+    font-size:13px;font-weight:600;
+    border:1px solid rgba(217,119,87,.3);
+    margin-bottom:18px;
+  }
+  .badge::before{content:"●";font-size:8px}
+  h1{
+    font-size:clamp(28px, 5vw, 44px);
+    line-height:1.25;
+    letter-spacing:-.01em;
+    font-weight:800;
+    margin-bottom:14px;
+  }
+  h1 .accent{color:var(--accent)}
+  .lead{
+    color:var(--muted);
+    font-size:17px;
+    max-width:640px;
+  }
+  .meta{
+    margin-top:28px;
+    display:flex;gap:18px;flex-wrap:wrap;
+    color:var(--muted);font-size:14px;
+  }
+  .meta span{display:inline-flex;align-items:center;gap:6px}
+  nav.toc{
+    margin:32px 0 48px;
+    padding:20px 24px;
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+  }
+  nav.toc h3{font-size:13px;color:var(--muted);font-weight:600;letter-spacing:.08em;text-transform:uppercase;margin-bottom:12px}
+  nav.toc ol{list-style:none;display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+  nav.toc a{color:var(--text);text-decoration:none;font-size:15px;display:flex;gap:10px;align-items:center;padding:8px 10px;border-radius:8px;transition:.15s}
+  nav.toc a:hover{background:var(--surface-2);color:var(--accent)}
+  nav.toc a .num{color:var(--accent);font-weight:700;font-size:13px;font-variant-numeric:tabular-nums}
+  section{margin:64px 0}
+  h2{
+    font-size:clamp(22px,3vw,30px);
+    margin-bottom:18px;
+    padding-bottom:10px;
+    border-bottom:1px solid var(--line);
+    letter-spacing:-.005em;
+  }
+  h3{font-size:18px;margin:28px 0 10px;color:var(--accent-2)}
+  p{margin:10px 0;color:#dde1ec}
+  p.note{color:var(--muted);font-size:14px}
+  ul,ol{padding-left:20px;margin:12px 0}
+  li{margin:6px 0}
+  strong{color:#fff}
+  code{
+    font-family:"JetBrains Mono","SF Mono",Menlo,Consolas,monospace;
+    background:var(--code);
+    color:var(--accent-2);
+    padding:2px 6px;border-radius:5px;font-size:.9em;
+  }
+  .card{
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:24px 26px;
+    margin:18px 0;
+  }
+  .card.alert{
+    border-color:rgba(255,106,61,.5);
+    background:rgba(255,106,61,.05);
+  }
+  .card.alert h3{color:var(--accent);margin-top:0}
+  .grid-2{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+  .step{
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:22px 24px;
+    position:relative;
+    padding-left:64px;
+  }
+  .step .n{
+    position:absolute;left:18px;top:20px;
+    width:32px;height:32px;border-radius:50%;
+    background:var(--accent);color:#fff;
+    display:flex;align-items:center;justify-content:center;
+    font-weight:700;font-size:15px;
+  }
+  .step h4{font-size:17px;margin-bottom:6px}
+  .step p{font-size:15px;color:#cdd2e1;margin:4px 0}
+  .pill{
+    display:inline-block;padding:3px 9px;border-radius:6px;
+    background:var(--surface-2);color:var(--muted);
+    font-size:12px;margin-right:6px;
+  }
+  pre{
+    background:var(--code);
+    border:1px solid var(--line);
+    border-radius:12px;
+    padding:18px 20px;
+    overflow-x:auto;
+    font-family:"JetBrains Mono","SF Mono",Menlo,Consolas,monospace;
+    font-size:13.5px;
+    line-height:1.7;
+    color:#cfd5e5;
+    margin:14px 0;
+  }
+  pre .k{color:var(--accent-2)}
+  pre .c{color:var(--muted)}
+  table{width:100%;border-collapse:collapse;margin:14px 0;font-size:14.5px}
+  th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left}
+  th{color:var(--muted);font-weight:600;font-size:13px;letter-spacing:.05em;text-transform:uppercase}
+  tr:hover td{background:var(--surface-2)}
+  .check{color:var(--accent-2)}
+  .ng{color:var(--accent)}
+  footer{
+    margin-top:80px;padding-top:24px;border-top:1px solid var(--line);
+    color:var(--muted);font-size:13px;text-align:center;
+  }
+  .flow{
+    display:grid;grid-template-columns:1fr;gap:0;
+    border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;
+    background:var(--surface);
+  }
+  .flow .row{
+    display:grid;grid-template-columns:64px 1fr;
+    border-bottom:1px solid var(--line);
+  }
+  .flow .row:last-child{border-bottom:none}
+  .flow .row .icon{
+    background:var(--surface-2);
+    display:flex;align-items:center;justify-content:center;
+    font-size:22px;
+  }
+  .flow .row .body{padding:16px 20px}
+  .flow .row .body .t{font-weight:700;font-size:15px;margin-bottom:2px}
+  .flow .row .body .d{color:var(--muted);font-size:13.5px}
+  .quote{
+    border-left:3px solid var(--accent);
+    padding:8px 18px;
+    background:var(--surface);
+    border-radius:8px;
+    margin:14px 0;
+    color:#cdd2e1;
+    font-size:14.5px;
+  }
+  details{
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:12px;
+    padding:14px 20px;
+    margin:10px 0;
+  }
+  details summary{cursor:pointer;font-weight:600;color:var(--text)}
+  details[open] summary{color:var(--accent-2);margin-bottom:10px}
+  @media (max-width:640px){
+    .wrap{padding:24px 16px 64px}
+    header.hero{padding:40px 22px 36px}
+    .step{padding-left:54px}
+    .step .n{left:14px;top:18px;width:26px;height:26px;font-size:13px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="hero">
+  <div class="badge">2026年4月29日 発表 / 連携ガイド</div>
+  <h1>ClaudeでAdobeを<br><span class="accent">「言葉」で動かす</span>。最短ルートだけ書いた</h1>
+  <p class="lead">PhotoshopもPremiereもExpressも、もう「自分で全部触る道具」じゃない。Claudeに目的と素材を渡せば、量産・修正・書き出しまで一緒に進められる。俺が実際にやるならこの順番、っていう手順をまとめた。</p>
+  <div class="meta">
+    <span>📅 公開 2026-04-30</span>
+    <span>🤖 Claude × Adobe Creative Cloud</span>
+    <span>⏱ 読むだけなら5分</span>
+  </div>
+</header>
+
+<nav class="toc">
+  <h3>目次</h3>
+  <ol>
+    <li><a href="#what"><span class="num">01</span>これ何ができるの？</a></li>
+    <li><a href="#need"><span class="num">02</span>必要なもの</a></li>
+    <li><a href="#setup"><span class="num">03</span>セットアップ手順</a></li>
+    <li><a href="#how"><span class="num">04</span>使い方の型</a></li>
+    <li><a href="#ps"><span class="num">05</span>Photoshopでやる</a></li>
+    <li><a href="#pr"><span class="num">06</span>Premiereでやる</a></li>
+    <li><a href="#ex"><span class="num">07</span>Expressでやる</a></li>
+    <li><a href="#rules"><span class="num">08</span>失敗しないルール</a></li>
+    <li><a href="#faq"><span class="num">09</span>よくある質問</a></li>
+  </ol>
+</nav>
+
+<section id="what">
+  <h2>01｜これ何ができるの？</h2>
+  <p>2026年4月、AnthropicがAdobe向けの公式コネクタ <strong>「Adobe for creativity」</strong> を公開した。これでClaudeから、Adobe Creative Cloudの50以上のツールに作業を渡せるようになった。</p>
+  <p>ポイントは、Claudeが画像を生成する話じゃないってこと。<strong>Photoshop・Premiere・Expressの中で、実際の制作工程を進められる</strong>。</p>
+
+  <div class="grid-2">
+    <div class="card">
+      <h3>これまで</h3>
+      <p>Claudeに相談 → 回答コピー → Adobeで手作業</p>
+      <p class="note">→ ClaudeとAdobeが分断されてた</p>
+    </div>
+    <div class="card">
+      <h3>これから</h3>
+      <p>Claudeに「何を、どう作るか」を渡す → Adobeの中で工程が進む</p>
+      <p class="note">→ 量産・修正・書き出しを任せられる</p>
+    </div>
+  </div>
+
+  <h3>Claudeが得意な作業</h3>
+  <ul>
+    <li>下準備（素材整理・候補出し・構成案）</li>
+    <li>量産（バナーの複数サイズ展開・SNS用書き出し）</li>
+    <li>修正（色味調整・文字配置・整理整頓）</li>
+    <li>変換（縦動画化・字幕生成・形式変換）</li>
+  </ul>
+
+  <h3>Claudeに任せちゃダメな作業</h3>
+  <ul>
+    <li>最終的な美意識の判断</li>
+    <li>ブランドの方向性決定</li>
+    <li>クライアントへの納品OK判定</li>
+  </ul>
+</section>
+
+<section id="need">
+  <h2>02｜必要なもの</h2>
+
+  <table>
+    <thead>
+      <tr><th>必要なもの</th><th>条件</th><th>料金目安</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Claude.aiアカウント</strong></td>
+        <td>Pro / Team / Enterpriseプラン<br><span class="pill">無料プランはコネクタ非対応</span></td>
+        <td>Pro $20/月</td>
+      </tr>
+      <tr>
+        <td><strong>Adobe Creative Cloud</strong></td>
+        <td>使うアプリのライセンス<br>（Photoshop / Premiere / Express など）</td>
+        <td>単体 ¥2,728/月〜<br>コンプリート ¥7,780/月</td>
+      </tr>
+      <tr>
+        <td><strong>Adobe ID</strong></td>
+        <td>Creative Cloudにログイン済みのID</td>
+        <td>無料</td>
+      </tr>
+      <tr>
+        <td>ブラウザ</td>
+        <td>Chrome / Edge / Safari の最新版</td>
+        <td>—</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="card alert">
+    <h3>俺の場合のチェック</h3>
+    <p>Claude Pro契約済み → ✅ コネクタ使える / Adobe CC契約済み → ✅ 連携可能。今すぐ動かせる状態。</p>
+  </div>
+</section>
+
+<section id="setup">
+  <h2>03｜セットアップ手順</h2>
+  <p>初回だけ、Claude.aiでコネクタを繋ぐ作業がある。3分で終わる。</p>
+
+  <div class="step">
+    <div class="n">1</div>
+    <h4>Claude.aiにログイン</h4>
+    <p><code>https://claude.ai</code> を開いて、Proアカウントでログイン。</p>
+  </div>
+
+  <div class="step">
+    <div class="n">2</div>
+    <h4>Settings → Connectors</h4>
+    <p>左下のアカウントアイコン → <strong>Settings</strong> → 左メニューから <strong>Connectors</strong> を開く。</p>
+  </div>
+
+  <div class="step">
+    <div class="n">3</div>
+    <h4>「Adobe」で検索</h4>
+    <p>コネクタ一覧の検索ボックスに <code>Adobe</code> と入力。<strong>Adobe for creativity</strong> が出てくる。</p>
+  </div>
+
+  <div class="step">
+    <div class="n">4</div>
+    <h4>Connect をクリック → Adobe認証</h4>
+    <p>OAuth画面が開くので、Adobe IDでログイン → Allow を押す。これでClaudeとAdobeが繋がった。</p>
+  </div>
+
+  <div class="step">
+    <div class="n">5</div>
+    <h4>新しい会話で動作確認</h4>
+    <p>新しいチャットを開いて、ツールアイコンに <strong>Adobe</strong> が表示されてればOK。試しに「Photoshopで画像を開いて」と聞いてみる。</p>
+  </div>
+
+  <div class="quote">
+    💡 コネクタはClaude側に紐づく。1つのClaudeアカウント＝1つのAdobe IDなので、複数のAdobeアカウント切り替えはできない（2026年4月時点）。
+  </div>
+</section>
+
+<section id="how">
+  <h2>04｜使い方の型</h2>
+  <p>Claudeに「いい感じにして」って言ってもダメ。<strong>5つを揃えて渡す</strong>と動いてくれる。</p>
+
+  <div class="flow">
+    <div class="row"><div class="icon">🎯</div><div class="body"><div class="t">目的</div><div class="d">何のために作る？（例：note記事の見出し）</div></div></div>
+    <div class="row"><div class="icon">📦</div><div class="body"><div class="t">素材</div><div class="d">何を使う？（写真ファイル・動画素材・既存デザイン）</div></div></div>
+    <div class="row"><div class="icon">⚙️</div><div class="body"><div class="t">作業工程</div><div class="d">どの順番で進めて欲しい？（切り抜き→配置→書き出し）</div></div></div>
+    <div class="row"><div class="icon">📐</div><div class="body"><div class="t">判断基準</div><div class="d">何を優先する？（白背景・大きい文字・余白少なめ）</div></div></div>
+    <div class="row"><div class="icon">📤</div><div class="body"><div class="t">納品形式</div><div class="d">最終形は？（16:9 / 1280×720 / WebP）</div></div></div>
+  </div>
+
+  <p class="note" style="margin-top:14px">この5つが揃ってないと、Claudeは何回も聞き返してくる。最初のプロンプトで全部書く方が早い。</p>
+</section>
+
+<section id="ps">
+  <h2>05｜Photoshopでやる｜量産と修正に効く</h2>
+  <p>Photoshopは「方向性決め」より「展開」に向いてる。1枚キレイに作ったあと、サイズ違いを大量に作る作業を任せる。</p>
+
+  <h3>プロンプト例：セミナー告知画像を全SNS用に展開</h3>
+<pre><span class="c"># セミナー告知画像の展開依頼</span>
+
+このセミナー告知画像（添付）を、次の用途に展開してください。
+
+<span class="k">【展開先】</span>
+- note見出し画像（1280×670）
+- X投稿画像（1200×675）
+- LPファーストビュー（1920×1080）
+- 広告バナー（1080×1080 / 1080×1920）
+
+<span class="k">【共通要素】</span>
+- タイトル
+- 開催日
+- 登壇者名
+- CTAボタン
+
+<span class="k">【ルール】</span>
+- 各サイズで文字が小さくならないように、重要度順に情報を整理
+- 縦長サイズは情報を絞ってOK
+- 書き出しは PNG / WebP の両方
+
+<span class="k">【作業工程】</span>
+1. 元画像のレイヤー構造を確認
+2. 各サイズのアートボードを作成
+3. 文字サイズ・配置を最適化
+4. 書き出し</pre>
+
+  <h3>こういう作業を任せると速い</h3>
+  <ul>
+    <li>バナーのサイズ違い量産（noteサムネ / X / Instagram / LP）</li>
+    <li>背景の切り抜き・色調統一</li>
+    <li>レイヤー名の一括整理</li>
+    <li>同じデザインの色違いバージョン</li>
+  </ul>
+</section>
+
+<section id="pr">
+  <h2>06｜Premiereでやる｜下準備が一番効く</h2>
+  <p>Premiereは「編集者」として使うんじゃなくて「アシスタント」として使う。長い動画から使える部分を切り出す作業が一番得意。</p>
+
+  <h3>プロンプト例：30分セミナーから60秒告知動画を作る</h3>
+<pre><span class="c"># 60秒告知動画の準備</span>
+
+この30分のセミナー動画から、60秒の告知動画を作る準備をしてください。
+
+<span class="k">【目的】</span>
+- セミナー本編への申込み誘導
+
+<span class="k">【冒頭5秒】</span>
+- 「これは何のセミナーか」が即わかる構成
+- 視聴者が続きを見たくなる発言を冒頭に持ってくる
+
+<span class="k">【作業】</span>
+1. 動画全体の文字起こし
+2. 視聴者の心を掴む発言を3〜5箇所ピックアップ（タイムコード付き）
+3. 各候補ごとに、冒頭テロップ案・カット開始位置・想定尺・CTA文を提案
+4. 不要な沈黙・言い直しの位置をリスト化
+5. 最終構成案を3パターン提示
+
+<span class="k">【字幕】</span>
+- 1行15文字前後で読める形に
+- 重要キーワードは色違いで強調
+
+<span class="k">【書き出し想定】</span>
+- 横型（YouTube / X用）
+- 縦型（TikTok / Reels用）の両方</pre>
+
+  <h3>Premiereで任せやすい工程</h3>
+  <ul>
+    <li>素材の文字起こし・要約</li>
+    <li>ハイライト候補の抽出</li>
+    <li>字幕テキストの生成と調整</li>
+    <li>構成案の比較・絵コンテ化</li>
+    <li>書き出しバリエーションの管理</li>
+  </ul>
+</section>
+
+<section id="ex">
+  <h2>07｜Expressでやる｜速度勝負の制作物</h2>
+  <p>Expressは「完成度より速度」が大事な場面に強い。SNS投稿・社内共有・イベント告知の量産。</p>
+
+  <h3>プロンプト例：イベント告知を5パターン展開</h3>
+<pre><span class="c"># イベント告知の複数案展開</span>
+
+下記のイベント情報で、Adobe Expressで告知画像を5パターン作ってください。
+
+<span class="k">【イベント】</span>
+- 名称: AI制作塾 体験会
+- 日時: 5月15日 19:00〜21:00
+- 場所: オンライン（Zoom）
+- 参加費: 無料
+
+<span class="k">【展開条件】</span>
+- 5パターンとも全く違う雰囲気で
+  1. ポップで明るい
+  2. ビジネスっぽくシック
+  3. 手書き風カジュアル
+  4. ミニマル・余白多め
+  5. 写真ベースの実写感
+- サイズ: Instagram投稿（1080×1080）固定
+- 文字情報の優先度: イベント名 > 日時 > 参加費 > 場所
+
+<span class="k">【納品】</span>
+- 5パターン分のPNG
+- 各パターンのテンプレートURL（後で文字差し替え用）</pre>
+</section>
+
+<section id="rules">
+  <h2>08｜失敗しないルール</h2>
+
+  <div class="grid-2">
+    <div class="card">
+      <h3>① 素材の権利を確認しろ</h3>
+      <p>AIで加工する前に、写真・動画・音源・フォント・ブランド素材の利用条件を確認。クライアントワークだと特に重要。</p>
+    </div>
+    <div class="card">
+      <h3>② ブランド判断は丸投げするな</h3>
+      <p>色・余白・言葉遣いには会社の文脈がある。Claudeには候補を作らせて、人間が選ぶ。</p>
+    </div>
+    <div class="card">
+      <h3>③ 最終確認は必ず人間がやる</h3>
+      <p>文字化け・誤字・比率の崩れ・ロゴの扱い・字幕の読みやすさ。書き出し前のチェックリスト必須。</p>
+    </div>
+    <div class="card">
+      <h3>④ Adobeを開く前に言語化しろ</h3>
+      <p>いきなりPhotoshopを開かない。先にClaudeに目的・素材・工程を渡す。これだけで制作時間が半分になる。</p>
+    </div>
+  </div>
+</section>
+
+<section id="faq">
+  <h2>09｜よくある質問</h2>
+
+  <details>
+    <summary>無料のClaudeでも使える？</summary>
+    <p>使えない。コネクタ機能はClaude Pro / Team / Enterprise限定（2026年4月時点）。月20ドルからのPro契約が必要。</p>
+  </details>
+
+  <details>
+    <summary>Adobeのどのプランが必要？</summary>
+    <p>使いたいアプリのライセンスがあればOK。Photoshop単体・Premiere単体でも繋がる。複数使うならコンプリートプラン（¥7,780/月）が安い。</p>
+  </details>
+
+  <details>
+    <summary>商用利用しても大丈夫？</summary>
+    <p>Adobe側の利用規約に従う。ClaudeとAdobeの連携自体に商用制限はないけど、使う素材の権利関係は別途確認必須。</p>
+  </details>
+
+  <details>
+    <summary>日本語のプロンプトでも動く？</summary>
+    <p>動く。Claudeは日本語ネイティブで指示を理解する。ただしフォント名・カラーコード・ファイル形式は英語/数字のままがいい。</p>
+  </details>
+
+  <details>
+    <summary>1つのClaudeアカウントで複数のAdobe IDを切り替えられる？</summary>
+    <p>2026年4月時点では1Claudeアカウント＝1Adobe IDのみ。切り替えたい場合はDisconnect→再Connectが必要。</p>
+  </details>
+
+  <details>
+    <summary>Illustratorは対応してる？</summary>
+    <p>「Creative Cloudの50以上のツール」と発表されてる。Photoshop / Premiere / Expressが主な対象。Illustratorも段階的に対応予定（Adobe側の発表待ち）。</p>
+  </details>
+</section>
+
+<section>
+  <h2>まとめ｜Adobeを開く前にClaudeに渡せ</h2>
+  <p>これまで:「Adobe開く → 手を動かす → 困ったらClaudeに聞く」</p>
+  <p>これから:「<strong class="accent">Claudeに目的を渡す → Adobeで工程が進む → 人間は方針と最終判断に集中</strong>」</p>
+  <p>最初の1工程だけ任せてみる、が現実的。Photoshopならリサイズと書き出し、Premiereならカット候補と字幕、Expressなら告知画像の複数案。やってみるとどこから任せるべきか見えてくる。</p>
+
+  <div class="card alert">
+    <h3>俺の次のアクション</h3>
+    <ol>
+      <li>Claude.aiにログイン → Settings → Connectors を開く</li>
+      <li>「Adobe for creativity」を検索してConnect</li>
+      <li>手元の素材1個で試す（noteサムネの展開がオススメ）</li>
+    </ol>
+  </div>
+</section>
+
+<footer>
+  <p>Claude × Adobe 連携ガイド｜2026-04-30 作成</p>
+  <p>制作: RYOSEIWORLD合同会社 / 元情報: Anthropic公式発表（2026-04-29）</p>
+</footer>
+
+</div>
+</body>
+</html>
